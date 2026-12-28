@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://debbyyuan0715.github.io/free-resources-1plus1/sitemap.xml
