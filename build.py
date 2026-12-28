@@ -583,7 +583,7 @@ def render(data: dict) -> str:
       <h1 data-zh="每日 1+1 免費資源庫" data-en="Daily 1+1 Free Resources">每日 1+1 免費資源庫</h1>
       <p class="lead" data-zh="每一組都是 1 個主流必收，加上 1 個非主流寶藏。卡片是真正的網頁文字，各國讀者可以用瀏覽器翻譯成自己的語言。" data-en="Each pair is 1 mainstream pick plus 1 hidden gem. Cards are real page text, so readers in any country can translate them with the browser.">每一組都是 1 個主流必收，加上 1 個非主流寶藏。卡片是真正的網頁文字，各國讀者可以用瀏覽器翻譯成自己的語言。</p>
       <div class="stats">
-        <span class="stat" data-zh="{n_pairs} 組每日 1+1" data-en="{n_pairs} daily 1+1 pairs">{n_pairs} 組每日 1+1</span>
+        <span class="stat" data-zh="{n_pairs} 組每日 1+1" data-en="{n_pairs} daily 1+1 pair{"s" if n_pairs != 1 else ""}">{n_pairs} 組每日 1+1</span>
         <span class="stat" data-zh="{n} 個已驗證資源" data-en="{n} verified resources">{n} 個已驗證資源</span>
         <span class="stat" data-zh="{n_main} 個主流必收" data-en="{n_main} mainstream">{n_main} 個主流必收</span>
         <span class="stat" data-zh="{n_gem} 個非主流寶藏" data-en="{n_gem} hidden gems">{n_gem} 個非主流寶藏</span>
@@ -592,7 +592,7 @@ def render(data: dict) -> str:
 
     <section class="block" id="pairs" aria-labelledby="pairs-title">
       <h2 id="pairs-title" data-zh="每日 1+1 精選組合" data-en="Daily 1+1 Pairs">每日 1+1 精選組合</h2>
-      <p class="section-note" data-zh="最新的組合排在最前面。左邊是主流必收，右邊是非主流寶藏。" data-en="Newest pairs come first. Mainstream on the left, hidden gem on the right.">最新的組合排在最前面。左邊是主流必收，右邊是非主流寶藏。</p>
+      <p class="section-note" data-zh="最新的組合排在最前面。每組包含一個主流必收與一個非主流寶藏。" data-en="Newest pairs come first. Each pair has one mainstream pick and one hidden gem.">最新的組合排在最前面。每組包含一個主流必收與一個非主流寶藏。</p>
       {pair_html}
     </section>
 
