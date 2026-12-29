@@ -4,7 +4,7 @@
     "name_en": "蹭錢研究所 · Free 1+1 Picks",
     "handle": "@gaoqianlab",
     "url": "https://debbyyuan0715.github.io/free-resources-1plus1/",
-    "updated": "2026-12-28"
+    "updated": "2026-12-29"
   },
   "pairs": [
     {
@@ -16,6 +16,16 @@
       "category": "learning",
       "mainstream_id": "mit-ocw",
       "gem_id": "freeuni"
+    },
+    {
+      "id": "pair-02",
+      "number": 2,
+      "date": "2026-12-29",
+      "theme_zh": "免費經典電子書：英文＋中文",
+      "theme_en": "Free Classic eBooks: English + Chinese",
+      "category": "books",
+      "mainstream_id": "gutenberg",
+      "gem_id": "wikisource-zh"
     }
   ],
   "resources": [
