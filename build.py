@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Generate index.html, sitemap.xml and robots.txt from data/resources.json.
+"""Generate the multilingual static site from data/resources.json.
 
+Writes index.html (zh-Hant default), per-language copies, sitemap.xml and robots.txt.
 Pure Python standard library. Safe to re-run.
 """
 from __future__ import annotations
@@ -14,20 +15,268 @@ ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data" / "resources.json"
 SITE_URL = "https://debbyyuan0715.github.io/free-resources-1plus1/"
 
+LANGS = ("zh-Hant", "en", "id", "ja", "pt-BR")
+DEFAULT_LANG = "zh-Hant"
+LANG_ATTR = {
+    "zh-Hant": "data-zh",
+    "en": "data-en",
+    "id": "data-id",
+    "ja": "data-ja",
+    "pt-BR": "data-pt-br",
+}
+LANG_HTML = {
+    "zh-Hant": "zh-Hant",
+    "en": "en",
+    "id": "id",
+    "ja": "ja",
+    "pt-BR": "pt-BR",
+}
+LANG_OG = {
+    "zh-Hant": "zh_TW",
+    "en": "en_US",
+    "id": "id_ID",
+    "ja": "ja_JP",
+    "pt-BR": "pt_BR",
+}
+LANG_PATH = {
+    "zh-Hant": "",
+    "en": "en/",
+    "id": "id/",
+    "ja": "ja/",
+    "pt-BR": "pt-BR/",
+}
+LANG_NATIVE = {
+    "zh-Hant": "繁體中文",
+    "en": "English",
+    "id": "Bahasa Indonesia",
+    "ja": "日本語",
+    "pt-BR": "Português (Brasil)",
+}
+
 CATEGORY_LABELS = {
-    "learning": ("學習", "Learning"),
-    "books": ("書籍", "Books"),
-    "tools": ("工具", "Tools"),
-    "design": ("設計", "Design"),
-    "privacy": ("隱私", "Privacy"),
-    "data": ("數據", "Data"),
-    "finance": ("理財", "Finance"),
-    "ai": ("AI", "AI"),
+    "learning": {
+        "zh-Hant": "學習",
+        "en": "Learning",
+        "id": "Belajar",
+        "ja": "学習",
+        "pt-BR": "Aprendizado",
+    },
+    "books": {
+        "zh-Hant": "書籍",
+        "en": "Books",
+        "id": "Buku",
+        "ja": "書籍",
+        "pt-BR": "Livros",
+    },
+    "tools": {
+        "zh-Hant": "工具",
+        "en": "Tools",
+        "id": "Alat",
+        "ja": "ツール",
+        "pt-BR": "Ferramentas",
+    },
+    "design": {
+        "zh-Hant": "設計",
+        "en": "Design",
+        "id": "Desain",
+        "ja": "デザイン",
+        "pt-BR": "Design",
+    },
+    "privacy": {
+        "zh-Hant": "隱私",
+        "en": "Privacy",
+        "id": "Privasi",
+        "ja": "プライバシー",
+        "pt-BR": "Privacidade",
+    },
+    "data": {
+        "zh-Hant": "數據",
+        "en": "Data",
+        "id": "Data",
+        "ja": "データ",
+        "pt-BR": "Dados",
+    },
+    "finance": {
+        "zh-Hant": "理財",
+        "en": "Finance",
+        "id": "Keuangan",
+        "ja": "マネー",
+        "pt-BR": "Finanças",
+    },
+    "ai": {
+        "zh-Hant": "AI",
+        "en": "AI",
+        "id": "AI",
+        "ja": "AI",
+        "pt-BR": "IA",
+    },
 }
 
 TIER_LABELS = {
-    "mainstream": ("主流必收", "Mainstream"),
-    "gem": ("非主流寶藏", "Hidden Gem"),
+    "mainstream": {
+        "zh-Hant": "主流必收",
+        "en": "Mainstream",
+        "id": "Pilihan utama",
+        "ja": "定番",
+        "pt-BR": "Principal",
+    },
+    "gem": {
+        "zh-Hant": "非主流寶藏",
+        "en": "Hidden Gem",
+        "id": "Permata tersembunyi",
+        "ja": "隠れた名品",
+        "pt-BR": "Joia escondida",
+    },
+}
+
+UI = {
+    "title": {
+        "zh-Hant": "蹭錢研究所 · Free 1+1 Picks (@gaoqianlab)",
+        "en": "蹭錢研究所 · Free 1+1 Picks (@gaoqianlab)",
+        "id": "蹭錢研究所 · Free 1+1 Picks (@gaoqianlab)",
+        "ja": "蹭錢研究所 · Free 1+1 Picks (@gaoqianlab)",
+        "pt-BR": "蹭錢研究所 · Free 1+1 Picks (@gaoqianlab)",
+    },
+    "description": {
+        "zh-Hant": "蹭錢研究所 @gaoqianlab 的主流＋非主流免費公共資源 1+1。每日精選組合與完整免費資源庫，可用選單切換五種語言。",
+        "en": "Mainstream and hidden-gem free public resources from 蹭錢研究所 (@gaoqianlab). Daily 1+1 pairs and a full free directory, switchable in five languages.",
+        "id": "Sumber publik gratis arus utama dan permata tersembunyi dari 蹭錢研究所 (@gaoqianlab). Pasangan 1+1 harian dan direktori lengkap, bisa diganti dalam lima bahasa.",
+        "ja": "蹭錢研究所（@gaoqianlab）による定番と隠れた名品の無料公共リソース1+1。毎日の組み合わせと一覧を、5言語で切り替えられます。",
+        "pt-BR": "Recursos públicos gratuitos principais e joias escondidas de 蹭錢研究所 (@gaoqianlab). Duplas 1+1 do dia e um diretório completo, em cinco idiomas.",
+    },
+    "lang_label": {
+        "zh-Hant": "語言",
+        "en": "Language",
+        "id": "Bahasa",
+        "ja": "言語",
+        "pt-BR": "Idioma",
+    },
+    "eyebrow": {
+        "zh-Hant": "主流＋非主流 · 免費公共資源",
+        "en": "Mainstream + Hidden Gem · Free public resources",
+        "id": "Arus utama + Permata tersembunyi · Sumber publik gratis",
+        "ja": "定番＋隠れた名品 · 無料の公共リソース",
+        "pt-BR": "Principais + Joias escondidas · Recursos públicos gratuitos",
+    },
+    "h1": {
+        "zh-Hant": "每日 1+1 免費資源庫",
+        "en": "Daily 1+1 Free Resources",
+        "id": "Sumber Gratis 1+1 Harian",
+        "ja": "毎日の 1+1 無料リソース",
+        "pt-BR": "Recursos gratuitos 1+1 do dia",
+    },
+    "lead": {
+        "zh-Hant": "每一組都是 1 個主流必收，加上 1 個非主流寶藏。可用語言選單切換語言，選擇會記在這台裝置上。",
+        "en": "Each pair is 1 mainstream pick plus 1 hidden gem. Use the language menu to switch languages; your choice stays on this device.",
+        "id": "Setiap pasangan berisi 1 pilihan utama plus 1 permata tersembunyi. Gunakan menu bahasa untuk berganti bahasa; pilihan Anda tersimpan di perangkat ini.",
+        "ja": "各セットは定番の必携1つと、隠れた名品1つです。言語メニューで切り替えられ、選択はこの端末に保存されます。",
+        "pt-BR": "Cada dupla traz 1 escolha principal e 1 joia escondida. Use o menu de idioma para trocar o idioma; a escolha fica salva neste aparelho.",
+    },
+    "pairs_title": {
+        "zh-Hant": "每日 1+1 精選組合",
+        "en": "Daily 1+1 Pairs",
+        "id": "Pasangan 1+1 Harian",
+        "ja": "毎日の 1+1 セレクション",
+        "pt-BR": "Duplas 1+1 do dia",
+    },
+    "pairs_note": {
+        "zh-Hant": "最新的組合排在最前面。每組包含一個主流必收與一個非主流寶藏。",
+        "en": "Newest pairs come first. Each pair has one mainstream pick and one hidden gem.",
+        "id": "Pasangan terbaru tampil lebih dulu. Setiap pasangan punya satu pilihan utama dan satu permata tersembunyi.",
+        "ja": "新しいセットが上に並びます。各セットには定番の必携と隠れた名品が1つずつあります。",
+        "pt-BR": "As duplas mais novas aparecem primeiro. Cada dupla tem uma escolha principal e uma joia escondida.",
+    },
+    "no_pairs": {
+        "zh-Hant": "尚無 1+1 組合。",
+        "en": "No 1+1 pairs yet.",
+        "id": "Belum ada pasangan 1+1.",
+        "ja": "まだ 1+1 セットはありません。",
+        "pt-BR": "Ainda não há duplas 1+1.",
+    },
+    "dir_title": {
+        "zh-Hant": "全部免費資源庫",
+        "en": "Full Free Directory",
+        "id": "Direktori Lengkap Sumber Gratis",
+        "ja": "無料リソース一覧",
+        "pt-BR": "Diretório completo de recursos gratuitos",
+    },
+    "dir_note": {
+        "zh-Hant": "可用分類或搜尋快速找到想要的免費資源。",
+        "en": "Filter by type or search to find a free resource.",
+        "id": "Saring menurut jenis atau cari untuk menemukan sumber gratis.",
+        "ja": "分類や検索で、欲しい無料リソースをすぐに見つけられます。",
+        "pt-BR": "Filtre por tipo ou pesquise para encontrar um recurso gratuito.",
+    },
+    "all": {
+        "zh-Hant": "全部",
+        "en": "All",
+        "id": "Semua",
+        "ja": "すべて",
+        "pt-BR": "Todos",
+    },
+    "all_categories": {
+        "zh-Hant": "全部類別",
+        "en": "All categories",
+        "id": "Semua kategori",
+        "ja": "すべての分類",
+        "pt-BR": "Todas as categorias",
+    },
+    "search": {
+        "zh-Hant": "搜尋",
+        "en": "Search",
+        "id": "Cari",
+        "ja": "検索",
+        "pt-BR": "Pesquisar",
+    },
+    "search_placeholder": {
+        "zh-Hant": "搜尋名稱、說明或網址",
+        "en": "Search name, description, or URL",
+        "id": "Cari nama, deskripsi, atau URL",
+        "ja": "名前、説明、URL で検索",
+        "pt-BR": "Pesquisar nome, descrição ou URL",
+    },
+    "empty": {
+        "zh-Hant": "沒有符合的資源。",
+        "en": "No matching resources.",
+        "id": "Tidak ada sumber yang cocok.",
+        "ja": "一致するリソースはありません。",
+        "pt-BR": "Nenhum recurso correspondente.",
+    },
+    "copy": {
+        "zh-Hant": "複製分享文案",
+        "en": "Copy Share Text",
+        "id": "Salin teks bagikan",
+        "ja": "共有文をコピー",
+        "pt-BR": "Copiar texto para compartilhar",
+    },
+    "copied": {
+        "zh-Hant": "已複製",
+        "en": "Copied",
+        "id": "Tersalin",
+        "ja": "コピーしました",
+        "pt-BR": "Copiado",
+    },
+    "footer": {
+        "zh-Hant": "蹭錢研究所 · Free 1+1 Picks（@gaoqianlab）。連結前往第三方網站，使用條件以各站說明為準。",
+        "en": "蹭錢研究所 · Free 1+1 Picks (@gaoqianlab). Links go to third-party sites. Check each site for its own terms.",
+        "id": "蹭錢研究所 · Free 1+1 Picks (@gaoqianlab). Tautan menuju situs pihak ketiga. Syarat penggunaan mengikuti masing-masing situs.",
+        "ja": "蹭錢研究所 · Free 1+1 Picks（@gaoqianlab）。リンク先は第三者のサイトです。利用条件は各サイトの案内に従ってください。",
+        "pt-BR": "蹭錢研究所 · Free 1+1 Picks (@gaoqianlab). Os links levam a sites de terceiros. Confira os termos de cada site.",
+    },
+    "tier_group": {
+        "zh-Hant": "類型",
+        "en": "Tier",
+        "id": "Jenis",
+        "ja": "種類",
+        "pt-BR": "Tipo",
+    },
+    "category_group": {
+        "zh-Hant": "類別",
+        "en": "Category",
+        "id": "Kategori",
+        "ja": "分類",
+        "pt-BR": "Categoria",
+    },
 }
 
 
@@ -37,6 +286,63 @@ def esc(value: object) -> str:
 
 def norm_url(url: str) -> str:
     return url.strip().rstrip("/").lower()
+
+
+def fill_langs(mapping: dict[str, str], fallback: str) -> dict[str, str]:
+    out = {}
+    for lang in LANGS:
+        value = (mapping.get(lang) or "").strip()
+        out[lang] = value or fallback
+    return out
+
+
+def resource_descs(item: dict) -> dict[str, str]:
+    return fill_langs(
+        {
+            "zh-Hant": item.get("desc_zh") or "",
+            "en": item.get("desc_en") or "",
+            "id": item.get("desc_id") or "",
+            "ja": item.get("desc_ja") or "",
+            "pt-BR": item.get("desc_pt") or "",
+        },
+        item.get("desc_en") or item.get("desc_zh") or "",
+    )
+
+
+def resource_names(item: dict) -> dict[str, str]:
+    zh = item["name"]
+    en = item.get("name_en") or zh
+    return {
+        "zh-Hant": zh,
+        "en": en,
+        "id": en,
+        "ja": en,
+        "pt-BR": en,
+    }
+
+
+def pair_themes(pair: dict) -> dict[str, str]:
+    return fill_langs(
+        {
+            "zh-Hant": pair.get("theme_zh") or "",
+            "en": pair.get("theme_en") or "",
+            "id": pair.get("theme_id") or "",
+            "ja": pair.get("theme_ja") or "",
+            "pt-BR": pair.get("theme_pt") or "",
+        },
+        pair.get("theme_en") or pair.get("theme_zh") or "",
+    )
+
+
+def cat_label(category: str) -> dict[str, str]:
+    labels = CATEGORY_LABELS.get(category)
+    if labels:
+        return labels
+    return {lang: category for lang in LANGS}
+
+
+def lang_url(lang: str) -> str:
+    return SITE_URL + LANG_PATH[lang]
 
 
 def load() -> dict:
@@ -63,104 +369,190 @@ def load() -> dict:
     return data
 
 
-def cat_label(category: str) -> tuple[str, str]:
-    return CATEGORY_LABELS.get(category, (category, category))
+def i18n_attrs(texts: dict[str, str]) -> str:
+    return " ".join(f'{LANG_ATTR[lang]}="{esc(texts[lang])}"' for lang in LANGS)
 
 
-def bilingual(tag: str, zh: str, en: str, extra: str = "") -> str:
-    return (
-        f'<{tag}{extra} data-zh="{esc(zh)}" data-en="{esc(en)}">{esc(zh)}</{tag}>'
-    )
+def i18n_tag(tag: str, texts: dict[str, str], default_lang: str, extra: str = "") -> str:
+    return f"<{tag}{extra} {i18n_attrs(texts)}>{esc(texts[default_lang])}</{tag}>"
 
 
-def resource_card(item: dict) -> str:
+def stats_texts(n_pairs: int, n: int, n_main: int, n_gem: int) -> list[dict[str, str]]:
+    pair_en = "pair" if n_pairs == 1 else "pairs"
+    pair_id = "pasangan"
+    pair_ja = "セット"
+    pair_pt = "dupla" if n_pairs == 1 else "duplas"
+    return [
+        {
+            "zh-Hant": f"{n_pairs} 組每日 1+1",
+            "en": f"{n_pairs} daily 1+1 {pair_en}",
+            "id": f"{n_pairs} {pair_id} 1+1 harian",
+            "ja": f"毎日の 1+1 が {n_pairs} {pair_ja}",
+            "pt-BR": f"{n_pairs} {pair_pt} 1+1 do dia",
+        },
+        {
+            "zh-Hant": f"{n} 個已驗證資源",
+            "en": f"{n} verified resources",
+            "id": f"{n} sumber terverifikasi",
+            "ja": f"確認済みリソース {n} 件",
+            "pt-BR": f"{n} recursos verificados",
+        },
+        {
+            "zh-Hant": f"{n_main} 個主流必收",
+            "en": f"{n_main} mainstream",
+            "id": f"{n_main} pilihan utama",
+            "ja": f"定番 {n_main} 件",
+            "pt-BR": f"{n_main} principais",
+        },
+        {
+            "zh-Hant": f"{n_gem} 個非主流寶藏",
+            "en": f"{n_gem} hidden gems",
+            "id": f"{n_gem} permata tersembunyi",
+            "ja": f"隠れた名品 {n_gem} 件",
+            "pt-BR": f"{n_gem} joias escondidas",
+        },
+    ]
+
+
+def pair_kicker(label: str) -> dict[str, str]:
+    return {
+        "zh-Hant": f"第 {label} 組",
+        "en": f"Pair {label}",
+        "id": f"Pasangan {label}",
+        "ja": f"第 {label} セット",
+        "pt-BR": f"Dupla {label}",
+    }
+
+
+def result_count_text(shown: int, lang: str) -> str:
+    if lang == "en":
+        return f"{shown} resource" if shown == 1 else f"{shown} resources"
+    if lang == "id":
+        return f"Menampilkan {shown} sumber"
+    if lang == "ja":
+        return f"{shown} 件のリソースを表示"
+    if lang == "pt-BR":
+        return f"Mostrando {shown} recursos"
+    return f"顯示 {shown} 筆資源"
+
+
+def resource_card(item: dict, default_lang: str) -> str:
     tier = item["tier"]
-    tier_zh, tier_en = TIER_LABELS[tier]
-    cat_zh, cat_en = cat_label(item["category"])
-    name_en = item.get("name_en") or item["name"]
+    names = resource_names(item)
+    descs = resource_descs(item)
+    cats = cat_label(item["category"])
+    tiers = TIER_LABELS[tier]
     search = " ".join(
         [
             item["name"],
-            name_en,
+            item.get("name_en") or "",
             item["url"],
-            item["desc_zh"],
-            item["desc_en"],
+            *descs.values(),
             item["category"],
-            cat_zh,
-            cat_en,
-            tier_zh,
-            tier_en,
+            *cats.values(),
+            *tiers.values(),
         ]
     ).lower()
     return f"""<article class="card res-card tier-{esc(tier)}" data-tier="{esc(tier)}" data-category="{esc(item['category'])}" data-search="{esc(search)}">
   <div class="card-top">
-    <span class="badge badge-{esc(tier)}" data-zh="{esc(tier_zh)}" data-en="{esc(tier_en)}">{esc(tier_zh)}</span>
-    <span class="cat" data-zh="{esc(cat_zh)}" data-en="{esc(cat_en)}">{esc(cat_zh)}</span>
+    <span class="badge badge-{esc(tier)}" {i18n_attrs(tiers)}>{esc(tiers[default_lang])}</span>
+    <span class="cat" {i18n_attrs(cats)}>{esc(cats[default_lang])}</span>
   </div>
-  <h3 class="card-title"><a href="{esc(item['url'])}" target="_blank" rel="noopener noreferrer" data-zh="{esc(item['name'])}" data-en="{esc(name_en)}">{esc(item['name'])}</a></h3>
-  <p class="card-desc" data-zh="{esc(item['desc_zh'])}" data-en="{esc(item['desc_en'])}">{esc(item['desc_zh'])}</p>
+  <h3 class="card-title"><a href="{esc(item['url'])}" target="_blank" rel="noopener noreferrer" {i18n_attrs(names)}>{esc(names[default_lang])}</a></h3>
+  <p class="card-desc" {i18n_attrs(descs)}>{esc(descs[default_lang])}</p>
   <p class="card-url"><a href="{esc(item['url'])}" target="_blank" rel="noopener noreferrer">{esc(item['url'])}</a></p>
 </article>"""
 
 
-def pair_side(item: dict, role: str) -> str:
-    tier_zh, tier_en = TIER_LABELS[role]
-    name_en = item.get("name_en") or item["name"]
+def pair_side(item: dict, role: str, default_lang: str) -> str:
+    names = resource_names(item)
+    descs = resource_descs(item)
+    tiers = TIER_LABELS[role]
     return f"""<article class="card pair-card tier-{esc(role)}">
-  <span class="badge badge-{esc(role)}" data-zh="{esc(tier_zh)}" data-en="{esc(tier_en)}">{esc(tier_zh)}</span>
-  <h3 class="card-title"><a href="{esc(item['url'])}" target="_blank" rel="noopener noreferrer" data-zh="{esc(item['name'])}" data-en="{esc(name_en)}">{esc(item['name'])}</a></h3>
-  <p class="card-desc" data-zh="{esc(item['desc_zh'])}" data-en="{esc(item['desc_en'])}">{esc(item['desc_zh'])}</p>
+  <span class="badge badge-{esc(role)}" {i18n_attrs(tiers)}>{esc(tiers[default_lang])}</span>
+  <h3 class="card-title"><a href="{esc(item['url'])}" target="_blank" rel="noopener noreferrer" {i18n_attrs(names)}>{esc(names[default_lang])}</a></h3>
+  <p class="card-desc" {i18n_attrs(descs)}>{esc(descs[default_lang])}</p>
   <p class="card-url"><a href="{esc(item['url'])}" target="_blank" rel="noopener noreferrer">{esc(item['url'])}</a></p>
 </article>"""
 
 
 def share_text(pair: dict, main: dict, gem: dict, lang: str) -> str:
-    if lang == "en":
-        return (
-            f"Free 1+1: {pair['theme_en']}\n\n"
-            f"1. Mainstream: {main.get('name_en') or main['name']}\n"
-            f"{main['desc_en']}\n"
-            f"{main['url']}\n\n"
-            f"2. Hidden gem: {gem.get('name_en') or gem['name']}\n"
-            f"{gem['desc_en']}\n"
-            f"{gem['url']}\n\n"
-            f"蹭錢研究所 · Free 1+1 Picks (@gaoqianlab)"
-        )
+    themes = pair_themes(pair)
+    main_names = resource_names(main)
+    gem_names = resource_names(gem)
+    main_descs = resource_descs(main)
+    gem_descs = resource_descs(gem)
+    mainstream = TIER_LABELS["mainstream"][lang]
+    gem_tier = TIER_LABELS["gem"][lang]
+    brand = "蹭錢研究所 · Free 1+1 Picks (@gaoqianlab)"
+    if lang == "zh-Hant":
+        header = f"主流＋非主流免費資源 1+1｜{themes[lang]}"
+        first = f"1. {mainstream} {main_names[lang]}"
+        second = f"2. {gem_tier} {gem_names[lang]}"
+    elif lang == "id":
+        header = f"Sumber gratis 1+1: {themes[lang]}"
+        first = f"1. {mainstream}: {main_names[lang]}"
+        second = f"2. {gem_tier}: {gem_names[lang]}"
+    elif lang == "ja":
+        header = f"無料リソース 1+1｜{themes[lang]}"
+        first = f"1. {mainstream} {main_names[lang]}"
+        second = f"2. {gem_tier} {gem_names[lang]}"
+    elif lang == "pt-BR":
+        header = f"Recursos gratuitos 1+1: {themes[lang]}"
+        first = f"1. {mainstream}: {main_names[lang]}"
+        second = f"2. {gem_tier}: {gem_names[lang]}"
+    else:
+        header = f"Free 1+1: {themes[lang]}"
+        first = f"1. Mainstream: {main_names[lang]}"
+        second = f"2. Hidden gem: {gem_names[lang]}"
     return (
-        f"主流＋非主流免費資源 1+1｜{pair['theme_zh']}\n\n"
-        f"1. 主流必收 {main['name']}\n"
-        f"{main['desc_zh']}\n"
+        f"{header}\n\n"
+        f"{first}\n"
+        f"{main_descs[lang]}\n"
         f"{main['url']}\n\n"
-        f"2. 非主流寶藏 {gem['name']}\n"
-        f"{gem['desc_zh']}\n"
+        f"{second}\n"
+        f"{gem_descs[lang]}\n"
         f"{gem['url']}\n\n"
-        f"蹭錢研究所 · Free 1+1 Picks (@gaoqianlab)"
+        f"{brand}"
     )
 
 
-def pair_block(pair: dict, by_id: dict, index_from_newest: int) -> str:
+def share_attrs(pair: dict, main: dict, gem: dict) -> str:
+    mapping = {
+        "zh-Hant": "data-share-zh",
+        "en": "data-share-en",
+        "id": "data-share-id",
+        "ja": "data-share-ja",
+        "pt-BR": "data-share-pt-br",
+    }
+    return " ".join(
+        f'{mapping[lang]}="{esc(share_text(pair, main, gem, lang))}"' for lang in LANGS
+    )
+
+
+def pair_block(pair: dict, by_id: dict, index_from_newest: int, default_lang: str) -> str:
     main = by_id[pair["mainstream_id"]]
     gem = by_id[pair["gem_id"]]
     number = int(pair.get("number") or index_from_newest)
     label = f"{number:02d}"
-    zh_share = share_text(pair, main, gem, "zh")
-    en_share = share_text(pair, main, gem, "en")
+    themes = pair_themes(pair)
+    kicker = pair_kicker(label)
     return f"""<section class="pair" aria-labelledby="pair-{esc(pair['id'])}">
   <div class="pair-head">
     <div>
-      <p class="pair-kicker"><span data-zh="第 {esc(label)} 組" data-en="Pair {esc(label)}">第 {esc(label)} 組</span> · <time datetime="{esc(pair['date'])}">{esc(pair['date'])}</time></p>
-      <h3 id="pair-{esc(pair['id'])}" class="pair-theme" data-zh="{esc(pair['theme_zh'])}" data-en="{esc(pair['theme_en'])}">{esc(pair['theme_zh'])}</h3>
+      <p class="pair-kicker"><span {i18n_attrs(kicker)}>{esc(kicker[default_lang])}</span> · <time datetime="{esc(pair['date'])}">{esc(pair['date'])}</time></p>
+      <h3 id="pair-{esc(pair['id'])}" class="pair-theme" {i18n_attrs(themes)}>{esc(themes[default_lang])}</h3>
     </div>
-    <button type="button" class="copy-btn" data-share-zh="{esc(zh_share)}" data-share-en="{esc(en_share)}" data-zh="複製分享文案" data-en="Copy Share Text">複製分享文案</button>
+    <button type="button" class="copy-btn" {share_attrs(pair, main, gem)} {i18n_attrs(UI['copy'])}>{esc(UI['copy'][default_lang])}</button>
   </div>
   <div class="pair-grid">
-    {pair_side(main, "mainstream")}
-    {pair_side(gem, "gem")}
+    {pair_side(main, "mainstream", default_lang)}
+    {pair_side(gem, "gem", default_lang)}
   </div>
 </section>"""
 
 
-def category_pills(resources: list[dict]) -> str:
+def category_pills(resources: list[dict], default_lang: str) -> str:
     order = ["learning", "books", "tools", "design", "privacy", "data", "finance", "ai"]
     present = []
     for cat in order:
@@ -170,26 +562,28 @@ def category_pills(resources: list[dict]) -> str:
         if item["category"] not in present:
             present.append(item["category"])
     pills = [
-        '<button type="button" class="pill is-on" data-category="all" data-zh="全部類別" data-en="All categories" aria-pressed="true">全部類別</button>'
+        f'<button type="button" class="pill is-on" data-category="all" {i18n_attrs(UI["all_categories"])} aria-pressed="true">{esc(UI["all_categories"][default_lang])}</button>'
     ]
     for cat in present:
-        zh, en = cat_label(cat)
+        labels = cat_label(cat)
         pills.append(
-            f'<button type="button" class="pill" data-category="{esc(cat)}" data-zh="{esc(zh)}" data-en="{esc(en)}" aria-pressed="false">{esc(zh)}</button>'
+            f'<button type="button" class="pill" data-category="{esc(cat)}" {i18n_attrs(labels)} aria-pressed="false">{esc(labels[default_lang])}</button>'
         )
     return "\n      ".join(pills)
 
 
-def json_ld(resources: list[dict]) -> str:
+def json_ld(resources: list[dict], default_lang: str) -> str:
     items = []
     for i, item in enumerate(resources, start=1):
+        names = resource_names(item)
+        descs = resource_descs(item)
         items.append(
             {
                 "@type": "ListItem",
                 "position": i,
                 "url": item["url"],
-                "name": item["name"],
-                "description": item["desc_zh"],
+                "name": names[default_lang],
+                "description": descs[default_lang],
             }
         )
     graph = {
@@ -200,8 +594,8 @@ def json_ld(resources: list[dict]) -> str:
                 "name": "蹭錢研究所 · Free 1+1 Picks",
                 "alternateName": "Free 1+1 Picks @gaoqianlab",
                 "url": SITE_URL,
-                "inLanguage": ["zh-Hant", "en"],
-                "description": "Mainstream and hidden-gem free public resources, paired as daily 1+1 picks from 蹭錢研究所 (@gaoqianlab).",
+                "inLanguage": list(LANGS),
+                "description": UI["description"]["en"],
                 "publisher": {
                     "@type": "Organization",
                     "name": "蹭錢研究所",
@@ -210,13 +604,43 @@ def json_ld(resources: list[dict]) -> str:
             },
             {
                 "@type": "ItemList",
-                "name": "全部免費資源庫 / Full Free Directory",
+                "name": UI["dir_title"][default_lang],
                 "numberOfItems": len(resources),
                 "itemListElement": items,
             },
         ],
     }
     return json.dumps(graph, ensure_ascii=False, indent=2).replace("<", "\\u003c")
+
+
+def hreflang_links() -> str:
+    lines = [
+        f'  <link rel="alternate" hreflang="{esc(lang)}" href="{esc(lang_url(lang))}">'
+        for lang in LANGS
+    ]
+    lines.append(f'  <link rel="alternate" hreflang="x-default" href="{esc(SITE_URL)}">')
+    return "\n".join(lines)
+
+
+def og_locale_tags(default_lang: str) -> str:
+    lines = [f'  <meta property="og:locale" content="{esc(LANG_OG[default_lang])}">']
+    for lang in LANGS:
+        if lang == default_lang:
+            continue
+        lines.append(
+            f'  <meta property="og:locale:alternate" content="{esc(LANG_OG[lang])}">'
+        )
+    return "\n".join(lines)
+
+
+def lang_options(default_lang: str) -> str:
+    options = []
+    for lang in LANGS:
+        selected = " selected" if lang == default_lang else ""
+        options.append(
+            f'<option value="{esc(lang)}"{selected}>{esc(LANG_NATIVE[lang])}</option>'
+        )
+    return "\n        ".join(options)
 
 
 CSS = r"""
@@ -236,12 +660,12 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font-family: "Noto Sans TC", "Noto Sans CJK TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  font-family: "Noto Sans TC", "Noto Sans JP", "Noto Sans CJK TC", "Noto Sans CJK JP", "PingFang TC", "Hiragino Sans", "Yu Gothic", "Microsoft JhengHei", system-ui, sans-serif;
   line-height: 1.6;
   font-size: 16px;
 }
 a { color: var(--cobalt); }
-a:focus-visible, button:focus-visible, input:focus-visible {
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible {
   outline: 3px solid #93C5FD;
   outline-offset: 2px;
 }
@@ -263,16 +687,17 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 }
 .brand { margin: 0; font-size: 1.05rem; font-weight: 750; letter-spacing: 0.01em; }
 .brand span { display: block; color: var(--muted); font-size: 0.86rem; font-weight: 600; }
-.lang-btn {
+.lang-wrap { display: flex; align-items: center; gap: 8px; }
+.lang-select {
   border: 1px solid var(--ink);
   background: var(--card);
   color: var(--ink);
   border-radius: 999px;
-  padding: 8px 14px;
+  padding: 8px 36px 8px 14px;
   font: inherit;
   font-weight: 700;
   cursor: pointer;
-  white-space: nowrap;
+  max-width: min(18rem, 62vw);
 }
 .hero { padding: 36px 0 8px; }
 .eyebrow {
@@ -407,40 +832,194 @@ h2 { margin: 0 0 6px; font-size: 1.45rem; }
   .pair-head { align-items: stretch; flex-direction: column; }
   .copy-btn { width: 100%; }
   .brand { font-size: 0.98rem; }
+  .topbar-inner { align-items: stretch; flex-direction: column; }
+  .lang-wrap { width: 100%; }
+  .lang-select { max-width: none; width: 100%; }
 }
 """
 
 JS = r"""
 (function () {
   var KEY = "fr11-lang";
-  var lang = "zh";
-  try {
-    var saved = localStorage.getItem(KEY);
-    if (saved === "en" || saved === "zh") lang = saved;
-  } catch (e) {}
+  var LANGS = ["zh-Hant", "en", "id", "ja", "pt-BR"];
+  var ATTR = {
+    "zh-Hant": "data-zh",
+    "en": "data-en",
+    "id": "data-id",
+    "ja": "data-ja",
+    "pt-BR": "data-pt-br"
+  };
+  var SHARE = {
+    "zh-Hant": "data-share-zh",
+    "en": "data-share-en",
+    "id": "data-share-id",
+    "ja": "data-share-ja",
+    "pt-BR": "data-share-pt-br"
+  };
+  var HTML_LANG = {
+    "zh-Hant": "zh-Hant",
+    "en": "en",
+    "id": "id",
+    "ja": "ja",
+    "pt-BR": "pt-BR"
+  };
+  var PLACEHOLDER = {
+    "zh-Hant": "data-placeholder-zh",
+    "en": "data-placeholder-en",
+    "id": "data-placeholder-id",
+    "ja": "data-placeholder-ja",
+    "pt-BR": "data-placeholder-pt-br"
+  };
+  var COPIED = {
+    "zh-Hant": "已複製",
+    "en": "Copied",
+    "id": "Tersalin",
+    "ja": "コピーしました",
+    "pt-BR": "Copiado"
+  };
 
-  function applyLang(next) {
-    lang = next === "en" ? "en" : "zh";
-    document.documentElement.lang = lang === "en" ? "en" : "zh-Hant";
-    document.querySelectorAll("[data-zh][data-en]").forEach(function (el) {
-      if (el.classList.contains("copy-btn") && el.classList.contains("is-done")) return;
-      el.textContent = el.getAttribute(lang === "en" ? "data-en" : "data-zh");
-    });
-    var btn = document.getElementById("lang-toggle");
-    if (btn) {
-      btn.textContent = lang === "en" ? "繁體中文" : "English";
-      btn.setAttribute("aria-label", lang === "en" ? "Switch to Traditional Chinese" : "Switch to English");
+  function normalize(value) {
+    if (!value) return "";
+    var raw = String(value).trim();
+    if (!raw) return "";
+    var lower = raw.toLowerCase().replace(/_/g, "-");
+    if (lower === "zh" || lower === "zh-hant" || lower.indexOf("zh-hant") === 0 || lower === "zh-tw" || lower === "zh-hk" || lower === "zh-mo" || lower.indexOf("zh-tw") === 0 || lower.indexOf("zh-hk") === 0) return "zh-Hant";
+    if (lower.indexOf("zh") === 0) return "zh-Hant";
+    if (lower === "en" || lower.indexOf("en-") === 0) return "en";
+    if (lower === "id" || lower.indexOf("id-") === 0 || lower === "in" || lower.indexOf("in-") === 0) return "id";
+    if (lower === "ja" || lower.indexOf("ja-") === 0) return "ja";
+    if (lower === "pt" || lower.indexOf("pt-") === 0) return "pt-BR";
+    if (LANGS.indexOf(raw) !== -1) return raw;
+    return "";
+  }
+
+  function queryLang() {
+    try {
+      return normalize(new URLSearchParams(location.search).get("lang"));
+    } catch (e) {
+      return "";
     }
+  }
+
+  function pathLang() {
+    var parts = (location.pathname || "").split("/").filter(Boolean);
+    var last = parts.length ? parts[parts.length - 1] : "";
+    if (last === "index.html" && parts.length > 1) last = parts[parts.length - 2];
+    if (last === "en" || last === "id" || last === "ja" || last === "pt-BR" || last === "zh-Hant") {
+      return normalize(last);
+    }
+    return "";
+  }
+
+  function siteBasePath() {
+    var path = location.pathname || "/";
+    var parts = path.split("/");
+    if (parts.length && parts[parts.length - 1] === "") parts.pop();
+    var last = parts.length ? parts[parts.length - 1] : "";
+    if (last === "index.html") {
+      parts.pop();
+      last = parts.length ? parts[parts.length - 1] : "";
+    }
+    if (last === "en" || last === "id" || last === "ja" || last === "pt-BR" || last === "zh-Hant") {
+      parts.pop();
+    }
+    var base = parts.join("/");
+    if (!base) base = "/";
+    if (base.charAt(base.length - 1) !== "/") base += "/";
+    return base;
+  }
+
+  function languageHref(next) {
+    var base = siteBasePath();
+    if (next === "zh-Hant") return base;
+    return base + next + "/";
+  }
+
+  function storedLang() {
+    try {
+      return normalize(localStorage.getItem(KEY));
+    } catch (e) {
+      return "";
+    }
+  }
+
+  function browserLang() {
+    var list = [];
+    try {
+      if (navigator.languages && navigator.languages.length) {
+        list = Array.prototype.slice.call(navigator.languages);
+      } else if (navigator.language) {
+        list = [navigator.language];
+      }
+    } catch (e) {}
+    for (var i = 0; i < list.length; i += 1) {
+      var matched = normalize(list[i]);
+      if (matched) return matched;
+    }
+    return "";
+  }
+
+  function detectLang() {
+    return queryLang() || pathLang() || storedLang() || browserLang() || "zh-Hant";
+  }
+
+  var lang = detectLang();
+  var tier = "all";
+  var category = "all";
+
+  function textFor(el) {
+    return el.getAttribute(ATTR[lang]) || el.getAttribute("data-zh") || el.textContent;
+  }
+
+  function applyLang(next, persist) {
+    lang = normalize(next) || "zh-Hant";
+    document.documentElement.lang = HTML_LANG[lang];
+    document.querySelectorAll("[data-zh]").forEach(function (el) {
+      if (el.classList.contains("copy-btn") && el.classList.contains("is-done")) return;
+      var value = textFor(el);
+      if (value) el.textContent = value;
+    });
+    var title = document.getElementById("doc-title");
+    if (title) document.title = textFor(title);
+    var meta = document.getElementById("meta-description");
+    if (meta) meta.setAttribute("content", textFor(meta));
+    var ogTitle = document.getElementById("og-title");
+    if (ogTitle) ogTitle.setAttribute("content", document.title);
+    var ogDesc = document.getElementById("og-description");
+    if (ogDesc && meta) ogDesc.setAttribute("content", meta.getAttribute("content"));
+    var twTitle = document.getElementById("tw-title");
+    if (twTitle) twTitle.setAttribute("content", document.title);
+    var twDesc = document.getElementById("tw-description");
+    if (twDesc && meta) twDesc.setAttribute("content", meta.getAttribute("content"));
+    var select = document.getElementById("lang-select");
+    if (select) select.value = lang;
     var search = document.getElementById("search");
     if (search) {
-      search.placeholder = lang === "en" ? search.getAttribute("data-placeholder-en") : search.getAttribute("data-placeholder-zh");
+      search.placeholder = search.getAttribute(PLACEHOLDER[lang]) || search.getAttribute("data-placeholder-zh") || "";
     }
-    try { localStorage.setItem(KEY, lang); } catch (e) {}
+    document.querySelectorAll("[data-aria-zh]").forEach(function (el) {
+      var key = lang === "zh-Hant" ? "data-aria-zh" : "data-aria-" + (lang === "pt-BR" ? "pt-br" : lang);
+      var label = el.getAttribute(key) || el.getAttribute("data-aria-zh");
+      if (label) el.setAttribute("aria-label", label);
+    });
+    if (persist) {
+      try { localStorage.setItem(KEY, lang); } catch (e) {}
+      try {
+        if (location.protocol !== "file:") {
+          history.replaceState(null, "", languageHref(lang) + location.hash);
+        }
+      } catch (e) {}
+    }
     updateCount();
   }
 
-  var tier = "all";
-  var category = "all";
+  function countText(shown) {
+    if (lang === "en") return shown + (shown === 1 ? " resource" : " resources");
+    if (lang === "id") return "Menampilkan " + shown + " sumber";
+    if (lang === "ja") return shown + " 件のリソースを表示";
+    if (lang === "pt-BR") return shown === 1 ? "Mostrando 1 recurso" : "Mostrando " + shown + " recursos";
+    return "顯示 " + shown + " 筆資源";
+  }
 
   function updateCount() {
     var cards = Array.prototype.slice.call(document.querySelectorAll(".res-card"));
@@ -455,11 +1034,7 @@ JS = r"""
       if (show) shown += 1;
     });
     var count = document.getElementById("result-count");
-    if (count) {
-      count.textContent = lang === "en"
-        ? shown + " resources"
-        : "顯示 " + shown + " 筆資源";
-    }
+    if (count) count.textContent = countText(shown);
     var empty = document.getElementById("empty");
     if (empty) empty.style.display = shown ? "none" : "block";
   }
@@ -472,8 +1047,8 @@ JS = r"""
     });
   }
 
-  document.getElementById("lang-toggle").addEventListener("click", function () {
-    applyLang(lang === "en" ? "zh" : "en");
+  document.getElementById("lang-select").addEventListener("change", function (event) {
+    applyLang(event.target.value, true);
   });
 
   document.querySelectorAll("[data-tier-filter]").forEach(function (btn) {
@@ -497,13 +1072,13 @@ JS = r"""
 
   document.querySelectorAll(".copy-btn").forEach(function (btn) {
     btn.addEventListener("click", function () {
-      var text = btn.getAttribute(lang === "en" ? "data-share-en" : "data-share-zh") || "";
+      var text = btn.getAttribute(SHARE[lang]) || btn.getAttribute("data-share-zh") || "";
       function done() {
         btn.classList.add("is-done");
-        btn.textContent = lang === "en" ? "Copied" : "已複製";
+        btn.textContent = COPIED[lang];
         setTimeout(function () {
           btn.classList.remove("is-done");
-          btn.textContent = btn.getAttribute(lang === "en" ? "data-en" : "data-zh");
+          btn.textContent = textFor(btn);
         }, 1600);
       }
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -527,46 +1102,76 @@ JS = r"""
     done();
   }
 
-  applyLang(lang);
+  applyLang(lang, false);
+  try { localStorage.setItem(KEY, lang); } catch (e) {}
 })();
 """
 
 
-def render(data: dict) -> str:
+def placeholder_attrs() -> str:
+    mapping = {
+        "zh-Hant": "data-placeholder-zh",
+        "en": "data-placeholder-en",
+        "id": "data-placeholder-id",
+        "ja": "data-placeholder-ja",
+        "pt-BR": "data-placeholder-pt-br",
+    }
+    return " ".join(
+        f'{mapping[lang]}="{esc(UI["search_placeholder"][lang])}"' for lang in LANGS
+    )
+
+
+def aria_attrs(texts: dict[str, str]) -> str:
+    mapping = {
+        "zh-Hant": "data-aria-zh",
+        "en": "data-aria-en",
+        "id": "data-aria-id",
+        "ja": "data-aria-ja",
+        "pt-BR": "data-aria-pt-br",
+    }
+    return " ".join(f'{mapping[lang]}="{esc(texts[lang])}"' for lang in LANGS)
+
+
+def render(data: dict, default_lang: str = DEFAULT_LANG) -> str:
     resources = list(data["resources"])
     by_id = {item["id"]: item for item in resources}
     pairs = sorted(data.get("pairs") or [], key=lambda p: (p.get("date") or "", p.get("number") or 0), reverse=True)
-    pair_html = "\n".join(pair_block(pair, by_id, i) for i, pair in enumerate(pairs, start=1))
+    pair_html = "\n".join(pair_block(pair, by_id, i, default_lang) for i, pair in enumerate(pairs, start=1))
     if not pair_html:
-        pair_html = '<p class="section-note" data-zh="尚無 1+1 組合。" data-en="No 1+1 pairs yet.">尚無 1+1 組合。</p>'
-    cards = "\n".join(resource_card(item) for item in resources)
+        pair_html = i18n_tag("p", UI["no_pairs"], default_lang, ' class="section-note"')
+    cards = "\n".join(resource_card(item, default_lang) for item in resources)
     n = len(resources)
     n_main = sum(1 for item in resources if item["tier"] == "mainstream")
     n_gem = sum(1 for item in resources if item["tier"] == "gem")
     n_pairs = len(pairs)
-    title = "蹭錢研究所 · Free 1+1 Picks (@gaoqianlab)"
-    desc = "蹭錢研究所 @gaoqianlab 的主流＋非主流免費公共資源 1+1。每日精選組合與完整免費資源庫，頁面文字可直接翻譯。 Mainstream and hidden-gem free resources, easy to translate."
+    title = UI["title"][default_lang]
+    desc = UI["description"][default_lang]
+    canonical = lang_url(default_lang)
+    stats_html = "\n        ".join(
+        i18n_tag("span", texts, default_lang, ' class="stat"')
+        for texts in stats_texts(n_pairs, n, n_main, n_gem)
+    )
     return f"""<!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="{esc(LANG_HTML[default_lang])}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{esc(title)}</title>
-  <meta name="description" content="{esc(desc)}">
-  <link rel="canonical" href="{esc(SITE_URL)}">
+  <title id="doc-title" {i18n_attrs(UI["title"])}>{esc(title)}</title>
+  <meta id="meta-description" name="description" content="{esc(desc)}" {i18n_attrs(UI["description"])}>
+  <link rel="canonical" href="{esc(canonical)}">
+{hreflang_links()}
   <meta property="og:type" content="website">
-  <meta property="og:locale" content="zh_TW">
-  <meta property="og:locale:alternate" content="en_US">
+{og_locale_tags(default_lang)}
   <meta property="og:site_name" content="蹭錢研究所 · Free 1+1 Picks">
-  <meta property="og:title" content="{esc(title)}">
-  <meta property="og:description" content="{esc(desc)}">
-  <meta property="og:url" content="{esc(SITE_URL)}">
+  <meta id="og-title" property="og:title" content="{esc(title)}">
+  <meta id="og-description" property="og:description" content="{esc(desc)}">
+  <meta property="og:url" content="{esc(canonical)}">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="{esc(title)}">
-  <meta name="twitter:description" content="{esc(desc)}">
+  <meta id="tw-title" name="twitter:title" content="{esc(title)}">
+  <meta id="tw-description" name="twitter:description" content="{esc(desc)}">
   <meta name="twitter:site" content="@gaoqianlab">
   <script type="application/ld+json">
-{json_ld(resources)}
+{json_ld(resources, default_lang)}
   </script>
   <style>{CSS}</style>
 </head>
@@ -574,51 +1179,53 @@ def render(data: dict) -> str:
   <header class="topbar">
     <div class="wrap topbar-inner">
       <p class="brand">蹭錢研究所 · Free 1+1 Picks<span>@gaoqianlab</span></p>
-      <button type="button" class="lang-btn" id="lang-toggle" aria-label="Switch to English">English</button>
+      <div class="lang-wrap">
+        <label class="sr-only" for="lang-select" {i18n_attrs(UI["lang_label"])}>{esc(UI["lang_label"][default_lang])}</label>
+        <select class="lang-select" id="lang-select" aria-label="{esc(UI["lang_label"][default_lang])}" {aria_attrs(UI["lang_label"])}>
+        {lang_options(default_lang)}
+        </select>
+      </div>
     </div>
   </header>
   <main class="wrap">
     <section class="hero">
-      <p class="eyebrow" data-zh="主流＋非主流 · 免費公共資源" data-en="Mainstream + Hidden Gem · Free public resources">主流＋非主流 · 免費公共資源</p>
-      <h1 data-zh="每日 1+1 免費資源庫" data-en="Daily 1+1 Free Resources">每日 1+1 免費資源庫</h1>
-      <p class="lead" data-zh="每一組都是 1 個主流必收，加上 1 個非主流寶藏。卡片是真正的網頁文字，各國讀者可以用瀏覽器翻譯成自己的語言。" data-en="Each pair is 1 mainstream pick plus 1 hidden gem. Cards are real page text, so readers in any country can translate them with the browser.">每一組都是 1 個主流必收，加上 1 個非主流寶藏。卡片是真正的網頁文字，各國讀者可以用瀏覽器翻譯成自己的語言。</p>
+      {i18n_tag("p", UI["eyebrow"], default_lang, ' class="eyebrow"')}
+      {i18n_tag("h1", UI["h1"], default_lang)}
+      {i18n_tag("p", UI["lead"], default_lang, ' class="lead"')}
       <div class="stats">
-        <span class="stat" data-zh="{n_pairs} 組每日 1+1" data-en="{n_pairs} daily 1+1 pair{"s" if n_pairs != 1 else ""}">{n_pairs} 組每日 1+1</span>
-        <span class="stat" data-zh="{n} 個已驗證資源" data-en="{n} verified resources">{n} 個已驗證資源</span>
-        <span class="stat" data-zh="{n_main} 個主流必收" data-en="{n_main} mainstream">{n_main} 個主流必收</span>
-        <span class="stat" data-zh="{n_gem} 個非主流寶藏" data-en="{n_gem} hidden gems">{n_gem} 個非主流寶藏</span>
+        {stats_html}
       </div>
     </section>
 
     <section class="block" id="pairs" aria-labelledby="pairs-title">
-      <h2 id="pairs-title" data-zh="每日 1+1 精選組合" data-en="Daily 1+1 Pairs">每日 1+1 精選組合</h2>
-      <p class="section-note" data-zh="最新的組合排在最前面。每組包含一個主流必收與一個非主流寶藏。" data-en="Newest pairs come first. Each pair has one mainstream pick and one hidden gem.">最新的組合排在最前面。每組包含一個主流必收與一個非主流寶藏。</p>
+      {i18n_tag("h2", UI["pairs_title"], default_lang, ' id="pairs-title"')}
+      {i18n_tag("p", UI["pairs_note"], default_lang, ' class="section-note"')}
       {pair_html}
     </section>
 
     <section class="block" id="directory" aria-labelledby="dir-title">
-      <h2 id="dir-title" data-zh="全部免費資源庫" data-en="Full Free Directory">全部免費資源庫</h2>
-      <p class="section-note" data-zh="可用分類或搜尋快速找到想要的免費資源。" data-en="Filter by type or search to find a free resource.">可用分類或搜尋快速找到想要的免費資源。</p>
-      <div class="filters" role="group" aria-label="Tier">
-        <button type="button" class="pill is-on" data-tier-filter="all" data-zh="全部 All" data-en="All" aria-pressed="true">全部 All</button>
-        <button type="button" class="pill" data-tier-filter="mainstream" data-zh="主流必收 Mainstream" data-en="Mainstream" aria-pressed="false">主流必收 Mainstream</button>
-        <button type="button" class="pill gem-pill" data-tier-filter="gem" data-zh="非主流寶藏 Hidden Gem" data-en="Hidden Gem" aria-pressed="false">非主流寶藏 Hidden Gem</button>
+      {i18n_tag("h2", UI["dir_title"], default_lang, ' id="dir-title"')}
+      {i18n_tag("p", UI["dir_note"], default_lang, ' class="section-note"')}
+      <div class="filters" role="group" aria-label="{esc(UI["tier_group"][default_lang])}" {aria_attrs(UI["tier_group"])}>
+        <button type="button" class="pill is-on" data-tier-filter="all" {i18n_attrs(UI["all"])} aria-pressed="true">{esc(UI["all"][default_lang])}</button>
+        <button type="button" class="pill" data-tier-filter="mainstream" {i18n_attrs(TIER_LABELS["mainstream"])} aria-pressed="false">{esc(TIER_LABELS["mainstream"][default_lang])}</button>
+        <button type="button" class="pill gem-pill" data-tier-filter="gem" {i18n_attrs(TIER_LABELS["gem"])} aria-pressed="false">{esc(TIER_LABELS["gem"][default_lang])}</button>
       </div>
-      <div class="filters" role="group" aria-label="Category">
-      {category_pills(resources)}
+      <div class="filters" role="group" aria-label="{esc(UI["category_group"][default_lang])}" {aria_attrs(UI["category_group"])}>
+      {category_pills(resources, default_lang)}
       </div>
-      <label class="search-label" for="search" data-zh="搜尋" data-en="Search">搜尋</label>
-      <input class="search" id="search" type="search" data-placeholder-zh="搜尋名稱、說明或網址" data-placeholder-en="Search name, description, or URL" placeholder="搜尋名稱、說明或網址" autocomplete="off">
-      <p class="result-count" id="result-count">顯示 {n} 筆資源</p>
+      <label class="search-label" for="search" {i18n_attrs(UI["search"])}>{esc(UI["search"][default_lang])}</label>
+      <input class="search" id="search" type="search" {placeholder_attrs()} placeholder="{esc(UI["search_placeholder"][default_lang])}" autocomplete="off">
+      <p class="result-count" id="result-count">{esc(result_count_text(n, default_lang))}</p>
       <div class="res-grid" id="res-grid">
         {cards}
       </div>
-      <p class="empty" id="empty" data-zh="沒有符合的資源。" data-en="No matching resources.">沒有符合的資源。</p>
+      {i18n_tag("p", UI["empty"], default_lang, ' class="empty" id="empty"')}
     </section>
   </main>
   <footer class="footer">
     <div class="wrap">
-      <p data-zh="蹭錢研究所 · Free 1+1 Picks（@gaoqianlab）。連結前往第三方網站，使用條件以各站說明為準。" data-en="蹭錢研究所 · Free 1+1 Picks (@gaoqianlab). Links go to third-party sites. Check each site for its own terms.">蹭錢研究所 · Free 1+1 Picks（@gaoqianlab）。連結前往第三方網站，使用條件以各站說明為準。</p>
+      {i18n_tag("p", UI["footer"], default_lang)}
     </div>
   </footer>
   <script>{JS}</script>
@@ -628,15 +1235,29 @@ def render(data: dict) -> str:
 
 
 def write_sitemap(updated: str) -> None:
-    xml = f"""<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>{SITE_URL}</loc>
+    urls = []
+    for lang in LANGS:
+        loc = lang_url(lang)
+        links = "\n".join(
+            f'    <xhtml:link rel="alternate" hreflang="{esc(other)}" href="{esc(lang_url(other))}"/>'
+            for other in LANGS
+        )
+        links += f'\n    <xhtml:link rel="alternate" hreflang="x-default" href="{esc(SITE_URL)}"/>'
+        urls.append(
+            f"""  <url>
+    <loc>{esc(loc)}</loc>
     <lastmod>{esc(updated)}</lastmod>
     <changefreq>weekly</changefreq>
-  </url>
-</urlset>
-"""
+{links}
+  </url>"""
+        )
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+        'xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'
+        + "\n".join(urls)
+        + "\n</urlset>\n"
+    )
     (ROOT / "sitemap.xml").write_text(xml, encoding="utf-8")
 
 
@@ -649,18 +1270,28 @@ Sitemap: {SITE_URL}sitemap.xml
     (ROOT / "robots.txt").write_text(text, encoding="utf-8")
 
 
+def write_language_pages(data: dict) -> None:
+    (ROOT / "index.html").write_text(render(data, "zh-Hant"), encoding="utf-8")
+    for lang in LANGS:
+        if lang == "zh-Hant":
+            continue
+        folder = ROOT / LANG_PATH[lang].rstrip("/")
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "index.html").write_text(render(data, lang), encoding="utf-8")
+
+
 def main() -> None:
     data = load()
-    html_out = render(data)
+    html_out = render(data, "zh-Hant")
     if "SusuJojo" in html_out:
         raise SystemExit("refusing to write page that mentions a disallowed account")
-    (ROOT / "index.html").write_text(html_out, encoding="utf-8")
+    write_language_pages(data)
     updated = data.get("site", {}).get("updated") or date.today().isoformat()
     write_sitemap(updated)
     write_robots()
     (ROOT / ".nojekyll").write_text("", encoding="utf-8")
     print(
-        f"built index.html pairs={len(data.get('pairs') or [])} resources={len(data.get('resources') or [])}"
+        f"built multilingual site pairs={len(data.get('pairs') or [])} resources={len(data.get('resources') or [])}"
     )
 
 

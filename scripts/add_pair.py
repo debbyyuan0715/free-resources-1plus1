@@ -5,6 +5,7 @@ Example:
   python3 scripts/add_pair.py \
     --date 2026-12-29 \
     --theme-zh "主題" --theme-en "Theme" \
+    --theme-id "Tema" --theme-ja "テーマ" --theme-pt "Tema" \
     --main-name "Name" --main-url "https://example.com/" \
     --main-zh "說明" --main-en "Description" \
     --gem-name "Name" --gem-url "https://example.org/" \
@@ -67,7 +68,20 @@ def find_by_url(resources: list[dict], url: str) -> dict | None:
     return None
 
 
-def upsert(resources: list[dict], *, name: str, url: str, tier: str, category: str, desc_zh: str, desc_en: str, added: str) -> tuple[dict, bool]:
+def upsert(
+    resources: list[dict],
+    *,
+    name: str,
+    url: str,
+    tier: str,
+    category: str,
+    desc_zh: str,
+    desc_en: str,
+    desc_id: str = "",
+    desc_ja: str = "",
+    desc_pt: str = "",
+    added: str,
+) -> tuple[dict, bool]:
     found = find_by_url(resources, url)
     if found:
         return found, False
@@ -81,6 +95,9 @@ def upsert(resources: list[dict], *, name: str, url: str, tier: str, category: s
         "category": category,
         "desc_zh": desc_zh.strip(),
         "desc_en": desc_en.strip(),
+        "desc_id": (desc_id or desc_en).strip(),
+        "desc_ja": (desc_ja or desc_en).strip(),
+        "desc_pt": (desc_pt or desc_en).strip(),
         "added_date": added,
     }
     resources.append(item)
@@ -103,14 +120,23 @@ def main() -> None:
     p.add_argument("--date", required=True, help="YYYY-MM-DD")
     p.add_argument("--theme-zh", required=True)
     p.add_argument("--theme-en", required=True)
+    p.add_argument("--theme-id", default="")
+    p.add_argument("--theme-ja", default="")
+    p.add_argument("--theme-pt", default="")
     p.add_argument("--main-name", required=True)
     p.add_argument("--main-url", required=True)
     p.add_argument("--main-zh", required=True)
     p.add_argument("--main-en", required=True)
+    p.add_argument("--main-id", default="")
+    p.add_argument("--main-ja", default="")
+    p.add_argument("--main-pt", default="")
     p.add_argument("--gem-name", required=True)
     p.add_argument("--gem-url", required=True)
     p.add_argument("--gem-zh", required=True)
     p.add_argument("--gem-en", required=True)
+    p.add_argument("--gem-id", default="")
+    p.add_argument("--gem-ja", default="")
+    p.add_argument("--gem-pt", default="")
     p.add_argument("--category", required=True)
     p.add_argument("--push", action="store_true", help="git add, commit, and push origin main")
     args = p.parse_args()
@@ -138,6 +164,9 @@ def main() -> None:
         category=category,
         desc_zh=args.main_zh,
         desc_en=args.main_en,
+        desc_id=args.main_id,
+        desc_ja=args.main_ja,
+        desc_pt=args.main_pt,
         added=args.date,
     )
     gem_item, gem_added = upsert(
@@ -148,6 +177,9 @@ def main() -> None:
         category=category,
         desc_zh=args.gem_zh,
         desc_en=args.gem_en,
+        desc_id=args.gem_id,
+        desc_ja=args.gem_ja,
+        desc_pt=args.gem_pt,
         added=args.date,
     )
 
@@ -163,6 +195,9 @@ def main() -> None:
                 "date": args.date,
                 "theme_zh": args.theme_zh.strip(),
                 "theme_en": args.theme_en.strip(),
+                "theme_id": (args.theme_id or args.theme_en).strip(),
+                "theme_ja": (args.theme_ja or args.theme_en).strip(),
+                "theme_pt": (args.theme_pt or args.theme_en).strip(),
                 "category": category,
                 "mainstream_id": main_item["id"],
                 "gem_id": gem_item["id"],
@@ -185,7 +220,7 @@ def main() -> None:
     )
 
     if args.push:
-        git(["add", "data/resources.json", "index.html", "sitemap.xml", "robots.txt", ".nojekyll"])
+        git(["add", "data/resources.json", "index.html", "en/index.html", "id/index.html", "ja/index.html", "pt-BR/index.html", "sitemap.xml", "robots.txt", ".nojekyll"])
         status = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=ROOT)
         if status.returncode == 0:
             print("nothing to commit")
