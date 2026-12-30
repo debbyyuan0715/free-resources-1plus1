@@ -4,7 +4,7 @@
     "name_en": "蹭錢研究所 · Free 1+1 Picks",
     "handle": "@gaoqianlab",
     "url": "https://debbyyuan0715.github.io/free-resources-1plus1/",
-    "updated": "2026-12-29"
+    "updated": "2026-12-30"
   },
   "pairs": [
     {
@@ -26,6 +26,16 @@
       "category": "books",
       "mainstream_id": "gutenberg",
       "gem_id": "wikisource-zh"
+    },
+    {
+      "id": "pair-03",
+      "number": 3,
+      "date": "2026-12-30",
+      "theme_zh": "帳號資安自救",
+      "theme_en": "Account Security Check",
+      "category": "privacy",
+      "mainstream_id": "hibp",
+      "gem_id": "justdeleteme"
     }
   ],
   "resources": [
