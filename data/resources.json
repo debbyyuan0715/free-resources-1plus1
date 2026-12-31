@@ -4,7 +4,7 @@
     "name_en": "蹭錢研究所 · Free 1+1 Picks",
     "handle": "@gaoqianlab",
     "url": "https://debbyyuan0715.github.io/free-resources-1plus1/",
-    "updated": "2026-12-30"
+    "updated": "2026-12-31"
   },
   "pairs": [
     {
@@ -36,6 +36,16 @@
       "category": "privacy",
       "mainstream_id": "hibp",
       "gem_id": "justdeleteme"
+    },
+    {
+      "id": "pair-04",
+      "number": 4,
+      "date": "2026-12-31",
+      "theme_zh": "跨裝置傳檔免費",
+      "theme_en": "Free File Transfer Between Devices",
+      "category": "tools",
+      "mainstream_id": "localsend",
+      "gem_id": "pairdrop"
     }
   ],
   "resources": [
