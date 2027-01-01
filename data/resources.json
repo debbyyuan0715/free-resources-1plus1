@@ -4,7 +4,7 @@
     "name_en": "蹭錢研究所 · Free 1+1 Picks",
     "handle": "@gaoqianlab",
     "url": "https://debbyyuan0715.github.io/free-resources-1plus1/",
-    "updated": "2026-12-31"
+    "updated": "2027-01-01"
   },
   "pairs": [
     {
@@ -46,6 +46,16 @@
       "category": "tools",
       "mainstream_id": "localsend",
       "gem_id": "pairdrop"
+    },
+    {
+      "id": "pair-05",
+      "number": 5,
+      "date": "2027-01-01",
+      "theme_zh": "新年自學寫程式",
+      "theme_en": "Learn to Code in the New Year",
+      "category": "learning",
+      "mainstream_id": "freecodecamp",
+      "gem_id": "missing-semester"
     }
   ],
   "resources": [
